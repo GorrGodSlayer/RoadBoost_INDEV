@@ -1,0 +1,10 @@
+target/
+*.class
+*.jar
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+dependency-reduced-pom.xml
