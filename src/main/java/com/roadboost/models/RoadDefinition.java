@@ -39,22 +39,11 @@ public class RoadDefinition {
     private final String toName;      // end point name (e.g. "Village")
     private final List<Waypoint> waypoints;
 
-    public RoadDefinition(String id, String fromName, String toName) {
-        this.id        = id;
-        this.fromName  = fromName;
-        this.toName    = toName;
-        this.waypoints = new ArrayList<>();
-    }
-
     public RoadDefinition(String id, String fromName, String toName, List<Waypoint> waypoints) {
         this.id        = id;
         this.fromName  = fromName;
         this.toName    = toName;
         this.waypoints = new ArrayList<>(waypoints);
-    }
-
-    public void addWaypoint(Location loc, SegmentType type) {
-        waypoints.add(new Waypoint(loc, type));
     }
 
     public String getId()             { return id; }

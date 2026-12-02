@@ -78,7 +78,7 @@ public class BridgeCommand implements CommandExecutor, TabCompleter {
 
         BridgeSession session = new BridgeSession(clipboard, lockedY, particle,
                 player.getLocation().getBlockX(), player.getLocation().getBlockZ(),
-                yaw, plugin.getLogger(), clearHeight, moduleLengthOverride);
+                yaw, clearHeight, moduleLengthOverride);
         session.stampFirst(player);
         plugin.getBridgeSessionManager().add(player.getUniqueId(), session);
 
@@ -112,7 +112,7 @@ public class BridgeCommand implements CommandExecutor, TabCompleter {
             RecordingSession roadSession = plugin.getSessionManager().getSession(player.getUniqueId());
             if (roadSession != null) {
                 // Extract center-line waypoints from bridge placed blocks (simplified: use placed list)
-                List<Location> bridgeWaypoints = extractWaypoints(session);
+                List<Location> bridgeWaypoints = session.getCenterLineWaypoints();
                 roadSession.mergeBridge(session.getPlaced(), bridgeWaypoints);
                 player.sendMessage(Component.text("Bridge merged into road! " + session.size()
                         + " block(s) placed. Continue walking to extend the road.", NamedTextColor.GREEN));
@@ -123,15 +123,6 @@ public class BridgeCommand implements CommandExecutor, TabCompleter {
                         + " block(s) placed.", NamedTextColor.GREEN));
             }
         }
-    }
-
-    /** Extracts a center-line waypoint list from the bridge session.
-     *  Uses the bridge's recorded forward steps — one point per step, at the anchor position.
-     */
-    private List<Location> extractWaypoints(BridgeSession session) {
-        // BridgeSession tracks anchor positions for each stamped module
-        // We use those directly as the center-line waypoints
-        return session.getCenterLineWaypoints();
     }
 
     private void handleUndo(Player player, String[] args) {

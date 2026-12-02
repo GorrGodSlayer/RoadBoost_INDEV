@@ -37,9 +37,7 @@ public class RecordingSession {
     private final int corridorHeight;
     private final int forestRadius;
 
-    // Road identity — set when /road stop <to> is called
     private final String fromName;
-    private String toName;
 
     // Unique road ID (timestamp-based)
     private final String roadId;
@@ -134,14 +132,11 @@ public class RecordingSession {
         }
     }
 
-    public void commit() {} // kept for compatibility
-
     // -------------------------------------------------------------------------
     // Build RoadDefinition for storage + BlueMap
     // -------------------------------------------------------------------------
 
     public RoadDefinition buildDefinition(String toName) {
-        this.toName = toName;
         return new RoadDefinition(roadId, fromName, toName, waypoints);
     }
 
@@ -189,5 +184,4 @@ public class RecordingSession {
     public List<RoadBlock> getRecorded() { return recorded; }
     public int size()                    { return recorded.size(); }
     public String getFromName()          { return fromName; }
-    public String getRoadId()            { return roadId; }
 }

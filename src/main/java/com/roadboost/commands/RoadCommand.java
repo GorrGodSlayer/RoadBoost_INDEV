@@ -106,7 +106,6 @@ public class RoadCommand implements CommandExecutor, TabCompleter {
         String toName = args[1];
         RoadDefinition def = session.buildDefinition(toName);
 
-        session.commit();
         plugin.getRoadManager().addRoad(def, session.getRecorded());
 
         // Update BlueMap

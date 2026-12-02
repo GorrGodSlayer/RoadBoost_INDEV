@@ -79,11 +79,6 @@ public class SchematicLoader {
         return found.keySet();
     }
 
-    /** Clears the cache so schematics are re-read from disk on next use. */
-    public void clearCache() {
-        cache.clear();
-    }
-
     private File findFile(String name) {
         File schem = new File(schematicsFolder, name + ".schem");
         if (schem.exists()) return schem;

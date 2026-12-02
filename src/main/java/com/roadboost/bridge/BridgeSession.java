@@ -16,7 +16,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.logging.Logger;
 
 /**
  * Bridge session.
@@ -42,21 +41,19 @@ public class BridgeSession {
     private final Clipboard schematic;
     private final int lockedY;
     private final Particle particle;
-    private final Logger logger;
     private final int clearHeight;
     private final int moduleLengthOverride;
 
     private final List<RoadBlock> placed = new ArrayList<>();
     private final Set<String> placedKeys = new HashSet<>();
 
-    private int dirX = 0;
-    private int dirZ = 1;
-    private boolean directionLocked = false;
+    private final int dirX;
+    private final int dirZ;
 
     private final int schemSizeX;
     private final int schemSizeY;
     private final int schemSizeZ;
-    private int moduleLength;
+    private final int moduleLength;
 
     /**
      * The Y index within the schematic of the walkable surface.
@@ -82,13 +79,12 @@ public class BridgeSession {
     // Constructor
     // -------------------------------------------------------------------------
     public BridgeSession(Clipboard schematic, int lockedY, Particle particle,
-                         int startX, int startZ, float yaw, Logger logger, int clearHeight, int moduleLengthOverride) {
+                         int startX, int startZ, float yaw, int clearHeight, int moduleLengthOverride) {
         this.schematic   = schematic;
         this.lockedY     = lockedY;
         this.particle    = particle;
         this.originX     = startX;
         this.originZ     = startZ;
-        this.logger      = logger;
         this.clearHeight = clearHeight;
         this.moduleLengthOverride = moduleLengthOverride;
 
@@ -105,7 +101,6 @@ public class BridgeSession {
         } else {
             dirX = 1; dirZ = 0;  // east
         }
-        directionLocked = true;
 
         BlockVector3 dims = schematic.getDimensions();
         this.schemSizeX = dims.getBlockX();
@@ -123,10 +118,6 @@ public class BridgeSession {
 
         // Detect walkable surface in center column
         this.surfaceSchemY = detectSurface();
-
-        logger.info("[Bridge] Schematic: " + schemSizeX + "x" + schemSizeY + "x" + schemSizeZ + " dir=(" + dirX + "," + dirZ + ") moduleLength=" + moduleLength
-                + "  surfaceSchemY=" + surfaceSchemY
-                + "  centerOffsetX=" + centerOffsetX);
     }
 
     /**
@@ -175,8 +166,6 @@ public class BridgeSession {
         pasteModule(player.getWorld(), originX, originZ, dirX, dirZ);
         stampedModules = 1;
         nextStampAt = moduleLength - 1;
-        logger.info("[Bridge] Module 0 stamped. moduleLength=" + moduleLength
-                + " nextStampAt=" + nextStampAt);
         spawnParticles(player.getWorld(), originX, originZ);
     }
 
@@ -197,32 +186,22 @@ public class BridgeSession {
 
         forwardSteps += axisStep;
 
-        logger.info("[Bridge] forwardSteps=" + forwardSteps
-                + " nextStampAt=" + nextStampAt
-                + " stampedModules=" + stampedModules);
-
         // --- Stamp next module when player reaches the seam (BEFORE auto-end check) ---
         if (forwardSteps >= nextStampAt) {
             int anchorX = originX + dirX * (stampedModules * moduleLength);
             int anchorZ = originZ + dirZ * (stampedModules * moduleLength);
-            logger.info("[Bridge] Stamping module " + stampedModules
-                    + " at anchor " + anchorX + "," + anchorZ);
             pasteModule(world, anchorX, anchorZ, dirX, dirZ);
             spawnParticles(world, anchorX, anchorZ);
             stampedModules++;
             nextStampAt += moduleLength;
-            logger.info("[Bridge] Next stamp at forwardSteps=" + nextStampAt);
         }
 
         // --- Auto-end: player stepped onto solid ground that is NOT a bridge block ---
         // Checked AFTER stamping so newly placed blocks are in placedKeys already
         int feetY = player.getLocation().getBlockY() - 1;
         Block underFeet = world.getBlockAt(px, feetY, pz);
-        logger.info("[Bridge] underFeet=" + underFeet.getType()
-                + " feetY=" + feetY + " isBridgeBlock=" + placedKeys.contains(key(px, feetY, pz)));
         if (underFeet.getType().isSolid()
                 && !placedKeys.contains(key(px, feetY, pz))) {
-            logger.info("[Bridge] Auto-end at " + px + "," + pz + " feetY=" + feetY);
             return true;
         }
 
@@ -342,7 +321,6 @@ public class BridgeSession {
 
     private String key(int x, int y, int z) { return x + "," + y + "," + z; }
 
-    public int getLockedY()            { return lockedY; }
     public List<RoadBlock> getPlaced() { return placed; }
     public List<org.bukkit.Location> getCenterLineWaypoints() { return new java.util.ArrayList<>(); }
     public int size()                  { return placed.size(); }
