@@ -11,7 +11,11 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.logging.Level;
 
 public class BoostTask extends BukkitRunnable {
@@ -19,7 +23,7 @@ public class BoostTask extends BukkitRunnable {
     private final RoadBoostPlugin plugin;
     private List<PotionEffect> effects;
 
-    // Tracks which road each player was last notified about — prevents spam
+    // Last road each player was told about, so the message is sent once per road.
     private final Map<UUID, String> lastNotifiedRoad = new HashMap<>();
 
     public BoostTask(RoadBoostPlugin plugin) {
@@ -51,7 +55,7 @@ public class BoostTask extends BukkitRunnable {
 
             boolean onRoadOrBridge = plugin.getRoadManager().isRoad(feet);
 
-            // Check active bridge session
+            // Blocks of a bridge still being built are not in RoadManager yet.
             if (!onRoadOrBridge) {
                 BridgeSession activeSession = plugin.getBridgeSessionManager().get(player.getUniqueId());
                 if (activeSession != null && activeSession.isActiveBridgeBlock(feet)) {
@@ -60,17 +64,14 @@ public class BoostTask extends BukkitRunnable {
             }
 
             if (!onRoadOrBridge) {
-                // Player left the road — clear notification so they get it again next time
                 lastNotifiedRoad.remove(player.getUniqueId());
                 continue;
             }
 
-            // Apply boost effects
             for (PotionEffect effect : effects) {
                 player.addPotionEffect(effect);
             }
 
-            // Road name notification — only once per road
             RoadDefinition road = plugin.getRoadManager().getRoadAt(feet);
             if (road != null) {
                 String lastId = lastNotifiedRoad.get(player.getUniqueId());

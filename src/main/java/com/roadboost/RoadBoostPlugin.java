@@ -8,7 +8,9 @@ import com.roadboost.commands.RoadCommand;
 import com.roadboost.listeners.PlayerMoveListener;
 import com.roadboost.managers.RoadManager;
 import com.roadboost.managers.SessionManager;
+import com.roadboost.models.RoadDefinition;
 import com.roadboost.tasks.BoostTask;
+import de.bluecolored.bluemap.api.BlueMapAPI;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -36,18 +38,18 @@ public class RoadBoostPlugin extends JavaPlugin {
 
         roadManager.loadRoads();
 
-        // BlueMap integration — use onEnable callback so API is guaranteed ready
+        // BlueMapAPI.onEnable runs once the API is ready and again after every
+        // BlueMap reload, so existing roads are re-registered each time.
         if (getServer().getPluginManager().getPlugin("BlueMap") != null) {
             blueMapIntegration = new BlueMapIntegration(this);
-            de.bluecolored.bluemap.api.BlueMapAPI.onEnable(api -> {
-                getLogger().info("BlueMap API ready — road markers enabled.");
-                // Re-register all existing roads on BlueMap enable/reload
-                for (com.roadboost.models.RoadDefinition def : roadManager.getRoadDefinitions().values()) {
+            BlueMapAPI.onEnable(api -> {
+                getLogger().info("BlueMap API ready, road markers enabled.");
+                for (RoadDefinition def : roadManager.getRoadDefinitions().values()) {
                     blueMapIntegration.updateRoad(def);
                 }
             });
         } else {
-            getLogger().info("BlueMap not found — map markers disabled.");
+            getLogger().info("BlueMap not found, map markers disabled.");
         }
 
         getServer().getPluginManager().registerEvents(new PlayerMoveListener(this), this);
@@ -69,12 +71,11 @@ public class RoadBoostPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        for (var entry : sessionManager.getAllSessions().entrySet()) {
-            var s = entry.getValue();
+        // Persist in-progress sessions so their blocks can still be undone.
+        for (var s : sessionManager.getAllSessions().values()) {
             if (s.size() > 0) roadManager.addRoadBlocks(s.getRecorded());
         }
-        for (var entry : bridgeSessionManager.allMap().entrySet()) {
-            var s = entry.getValue();
+        for (var s : bridgeSessionManager.allMap().values()) {
             if (s.size() > 0) roadManager.addRoadBlocks(s.getPlaced());
         }
         boostTask.cancel();

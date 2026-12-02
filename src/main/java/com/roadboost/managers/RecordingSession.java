@@ -13,22 +13,22 @@ import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Player;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
  * Tracks an active road recording session.
  * Stores waypoints (for BlueMap line) and placed blocks (for undo).
- * Bridge sessions can be attached mid-road — their waypoints are tagged BRIDGE.
+ * A bridge can be built mid-road; its waypoints are tagged BRIDGE.
  */
 public class RecordingSession {
 
-    // -------------------------------------------------------------------------
-    // Fields
-    // -------------------------------------------------------------------------
     private final Set<String> seenKeys = new HashSet<>();
     private final List<RoadBlock> recorded = new ArrayList<>();
 
-    // Ordered waypoints for BlueMap line — tagged ROAD or BRIDGE
+    // Ordered center-line waypoints for the BlueMap marker.
     private final List<RoadDefinition.Waypoint> waypoints = new ArrayList<>();
 
     private final WeightedBlockPicker picker;
@@ -39,10 +39,8 @@ public class RecordingSession {
 
     private final String fromName;
 
-    // Unique road ID (timestamp-based)
     private final String roadId;
 
-    // Whether a bridge session is currently active on this road
     private boolean bridgeActive = false;
 
     public RecordingSession(WeightedBlockPicker picker, int width, Particle particle,
@@ -55,10 +53,6 @@ public class RecordingSession {
         this.fromName       = fromName;
         this.roadId         = "road_" + System.currentTimeMillis();
     }
-
-    // -------------------------------------------------------------------------
-    // Bridge attachment
-    // -------------------------------------------------------------------------
 
     /** Called when /bridge start is run while this road session is active. */
     public void setBridgeActive(boolean active) { this.bridgeActive = active; }
@@ -78,12 +72,8 @@ public class RecordingSession {
         bridgeActive = false;
     }
 
-    // -------------------------------------------------------------------------
-    // Recording
-    // -------------------------------------------------------------------------
-
     public void record(Player player, Block current, Block previous) {
-        // If a bridge is active, road recording pauses — bridge handles movement
+        // The bridge session handles movement while it is active.
         if (bridgeActive) return;
 
         World world = player.getWorld();
@@ -96,7 +86,6 @@ public class RecordingSession {
         int perpX = dz != 0 ? 1 : 0;
         int perpZ = dx != 0 ? 1 : 0;
 
-        // Record waypoint for BlueMap
         waypoints.add(new RoadDefinition.Waypoint(
                 new Location(world, px, py, pz), SegmentType.ROAD));
 
@@ -132,17 +121,9 @@ public class RecordingSession {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Build RoadDefinition for storage + BlueMap
-    // -------------------------------------------------------------------------
-
     public RoadDefinition buildDefinition(String toName) {
         return new RoadDefinition(roadId, fromName, toName, waypoints);
     }
-
-    // -------------------------------------------------------------------------
-    // Corridor + forest clearing
-    // -------------------------------------------------------------------------
 
     private void clearCorridor(World world, int bx, int by, int bz) {
         for (int dy = 1; dy <= corridorHeight; dy++) {
@@ -178,9 +159,6 @@ public class RecordingSession {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Getters
-    // -------------------------------------------------------------------------
     public List<RoadBlock> getRecorded() { return recorded; }
     public int size()                    { return recorded.size(); }
     public String getFromName()          { return fromName; }

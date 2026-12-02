@@ -9,6 +9,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.logging.Level;
@@ -67,16 +68,16 @@ public class SchematicLoader {
 
     /** Returns the names of all available schematics (without extension). */
     public Set<String> getAvailableNames() {
-        Map<String, Boolean> found = new HashMap<>();
+        Set<String> found = new HashSet<>();
         File[] files = schematicsFolder.listFiles();
         if (files != null) {
             for (File f : files) {
                 String n = f.getName();
-                if (n.endsWith(".schem")) found.put(n.replace(".schem", ""), true);
-                else if (n.endsWith(".schematic")) found.put(n.replace(".schematic", ""), true);
+                if (n.endsWith(".schem")) found.add(n.replace(".schem", ""));
+                else if (n.endsWith(".schematic")) found.add(n.replace(".schematic", ""));
             }
         }
-        return found.keySet();
+        return found;
     }
 
     private File findFile(String name) {

@@ -17,6 +17,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 public class RoadCommand implements CommandExecutor, TabCompleter {
 
@@ -43,8 +44,6 @@ public class RoadCommand implements CommandExecutor, TabCompleter {
         }
         return true;
     }
-
-    // -------------------------------------------------------------------------
 
     private void handleStart(Player player, String[] args) {
         if (!player.hasPermission("roadboost.build")) {
@@ -100,7 +99,7 @@ public class RoadCommand implements CommandExecutor, TabCompleter {
             player.sendMessage(Component.text("Finish your bridge first with /bridge stop.", NamedTextColor.YELLOW)); return;
         }
         if (session.size() == 0) {
-            player.sendMessage(Component.text("No blocks recorded — walk further before stopping.", NamedTextColor.YELLOW)); return;
+            player.sendMessage(Component.text("No blocks recorded. Walk further before stopping.", NamedTextColor.YELLOW)); return;
         }
 
         String toName = args[1];
@@ -108,7 +107,6 @@ public class RoadCommand implements CommandExecutor, TabCompleter {
 
         plugin.getRoadManager().addRoad(def, session.getRecorded());
 
-        // Update BlueMap
         if (plugin.getBlueMapIntegration() != null) {
             plugin.getBlueMapIntegration().updateRoad(def);
         }
@@ -153,14 +151,13 @@ public class RoadCommand implements CommandExecutor, TabCompleter {
         }
 
         String name = args[1];
-        com.roadboost.models.RoadDefinition deleted = plugin.getRoadManager().deleteRoadByName(name);
+        RoadDefinition deleted = plugin.getRoadManager().deleteRoadByName(name);
 
         if (deleted == null) {
             player.sendMessage(Component.text("Road '" + name + "' not found. Use /road delete with no args to list roads.", NamedTextColor.RED));
             return;
         }
 
-        // Remove from BlueMap
         if (plugin.getBlueMapIntegration() != null) {
             plugin.getBlueMapIntegration().removeRoad(deleted);
         }
@@ -214,7 +211,7 @@ public class RoadCommand implements CommandExecutor, TabCompleter {
         if (args.length == 2 && args[0].equalsIgnoreCase("delete")) {
             return plugin.getRoadManager().getRoadDefinitions().values().stream()
                     .map(d -> d.getFromName() + "-" + d.getToName())
-                    .collect(java.util.stream.Collectors.toList());
+                    .collect(Collectors.toList());
         }
         return List.of();
     }

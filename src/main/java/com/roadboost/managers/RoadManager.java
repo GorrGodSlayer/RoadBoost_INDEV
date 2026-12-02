@@ -12,7 +12,13 @@ import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 
 public class RoadManager {
@@ -34,10 +40,6 @@ public class RoadManager {
         this.plugin   = plugin;
         this.dataFile = new File(plugin.getDataFolder(), "roads.yml");
     }
-
-    // -------------------------------------------------------------------------
-    // Persistence
-    // -------------------------------------------------------------------------
 
     public void loadRoads() {
         if (!dataFile.exists()) return;
@@ -142,10 +144,6 @@ public class RoadManager {
         catch (IOException e) { plugin.getLogger().log(Level.SEVERE, "Could not save roads.yml!", e); }
     }
 
-    // -------------------------------------------------------------------------
-    // Public API
-    // -------------------------------------------------------------------------
-
     public void addRoad(RoadDefinition def, Collection<RoadBlock> blocks) {
         for (RoadBlock rb : blocks) {
             String k = key(rb.getLocation());
@@ -156,7 +154,7 @@ public class RoadManager {
         saveRoads();
     }
 
-    // Legacy — for bridge commit without a named road
+    /** Adds blocks that do not belong to a named road, such as a standalone bridge. */
     public void addRoadBlocks(Collection<RoadBlock> blocks) {
         for (RoadBlock rb : blocks) {
             roadBlocks.put(key(rb.getLocation()), rb);
@@ -198,11 +196,10 @@ public class RoadManager {
 
     /**
      * Deletes a road by display name (e.g. "Spawn-Village").
-     * Restores all original blocks and removes from BlueMap.
+     * Restores the original blocks. The caller removes the BlueMap markers.
      * @return the deleted definition, or null if not found.
      */
     public RoadDefinition deleteRoadByName(String displayName) {
-        // Find matching definition
         RoadDefinition target = null;
         for (RoadDefinition def : roadDefinitions.values()) {
             String dn = def.getFromName() + "-" + def.getToName();

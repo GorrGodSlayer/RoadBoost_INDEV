@@ -3,7 +3,6 @@ package com.roadboost.commands;
 import com.roadboost.RoadBoostPlugin;
 import com.roadboost.bridge.BridgeSession;
 import com.roadboost.managers.RecordingSession;
-import com.roadboost.models.RoadBlock;
 import com.sk89q.worldedit.extent.clipboard.Clipboard;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -82,7 +81,6 @@ public class BridgeCommand implements CommandExecutor, TabCompleter {
         session.stampFirst(player);
         plugin.getBridgeSessionManager().add(player.getUniqueId(), session);
 
-        // If a road session is active, mark bridge as active on it
         RecordingSession roadSession = plugin.getSessionManager().getSession(player.getUniqueId());
         if (roadSession != null) {
             roadSession.setBridgeActive(true);
@@ -108,16 +106,14 @@ public class BridgeCommand implements CommandExecutor, TabCompleter {
         if (session.size() == 0) {
             player.sendMessage(Component.text("No bridge blocks placed.", NamedTextColor.YELLOW));
         } else {
-            // Check if a road session is active — merge into it
+            // A bridge built mid-road is folded into that road's recording.
             RecordingSession roadSession = plugin.getSessionManager().getSession(player.getUniqueId());
             if (roadSession != null) {
-                // Extract center-line waypoints from bridge placed blocks (simplified: use placed list)
                 List<Location> bridgeWaypoints = session.getCenterLineWaypoints();
                 roadSession.mergeBridge(session.getPlaced(), bridgeWaypoints);
                 player.sendMessage(Component.text("Bridge merged into road! " + session.size()
                         + " block(s) placed. Continue walking to extend the road.", NamedTextColor.GREEN));
             } else {
-                // Standalone bridge — commit directly to RoadManager
                 plugin.getRoadManager().addRoadBlocks(session.getPlaced());
                 player.sendMessage(Component.text("Bridge complete! " + session.size()
                         + " block(s) placed.", NamedTextColor.GREEN));

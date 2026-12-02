@@ -35,9 +35,6 @@ import java.util.Set;
  */
 public class BridgeSession {
 
-    // -------------------------------------------------------------------------
-    // Fields
-    // -------------------------------------------------------------------------
     private final Clipboard schematic;
     private final int lockedY;
     private final Particle particle;
@@ -62,10 +59,7 @@ public class BridgeSession {
      */
     private final int surfaceSchemY;
 
-    /**
-     * Half the schematic width, used to center on the player.
-     * centerOffset = schemSizeX / 2
-     */
+    /** Half the schematic width, used to center the bridge on the player. */
     private final int centerOffsetX;
 
     private int forwardSteps = 0;
@@ -75,9 +69,6 @@ public class BridgeSession {
     private final int originX;
     private final int originZ;
 
-    // -------------------------------------------------------------------------
-    // Constructor
-    // -------------------------------------------------------------------------
     public BridgeSession(Clipboard schematic, int lockedY, Particle particle,
                          int startX, int startZ, float yaw, int clearHeight, int moduleLengthOverride) {
         this.schematic   = schematic;
@@ -88,9 +79,8 @@ public class BridgeSession {
         this.clearHeight = clearHeight;
         this.moduleLengthOverride = moduleLengthOverride;
 
-        // Lock direction immediately from player's yaw
-        // Yaw: 0/-360=south, -90/270=east, 90/-270=west, 180/-180=north
-        // Normalize yaw to 0-360
+        // Snap the player's yaw to a cardinal direction (0 = south, 90 = west,
+        // 180 = north, 270 = east once normalised to 0-360).
         float normalizedYaw = ((yaw % 360) + 360) % 360;
         if (normalizedYaw >= 315 || normalizedYaw < 45) {
             dirX = 0; dirZ = 1;  // south
@@ -106,17 +96,13 @@ public class BridgeSession {
         this.schemSizeX = dims.getBlockX();
         this.schemSizeY = dims.getBlockY();
         this.schemSizeZ = dims.getBlockZ();
-        // Direction already locked — set moduleLength correctly
-        // sz always maps to the forward axis regardless of rotation direction
-        // (rotate() maps sz to worldX when going east/west, to worldZ when going north/south)
-        // So module length is always schemSizeZ. Config override takes priority if set.
+        // rotate() always maps the schematic's Z axis onto the direction of
+        // travel, so one module is schemSizeZ long unless the config overrides it.
         this.moduleLength = (moduleLengthOverride > 0) ? moduleLengthOverride : schemSizeZ;
         this.nextStampAt  = moduleLength - 1;
 
-        // Center offset: middle of width
         this.centerOffsetX = schemSizeX / 2;
 
-        // Detect walkable surface in center column
         this.surfaceSchemY = detectSurface();
     }
 
@@ -157,10 +143,6 @@ public class BridgeSession {
         return schemSizeY - 1; // fallback
     }
 
-    // -------------------------------------------------------------------------
-    // Public API
-    // -------------------------------------------------------------------------
-
     /** Stamps module 0 immediately at the player's feet. */
     public void stampFirst(Player player) {
         pasteModule(player.getWorld(), originX, originZ, dirX, dirZ);
@@ -180,13 +162,13 @@ public class BridgeSession {
         int stepX = to.getX() - from.getX();
         int stepZ = to.getZ() - from.getZ();
 
-        // --- Only count steps along locked axis in locked direction ---
+        // Only count steps forward along the locked axis.
         int axisStep = (dirZ != 0) ? stepZ * dirZ : stepX * dirX;
         if (axisStep <= 0) return false;
 
         forwardSteps += axisStep;
 
-        // --- Stamp next module when player reaches the seam (BEFORE auto-end check) ---
+        // Stamp the next module when the player reaches the seam.
         if (forwardSteps >= nextStampAt) {
             int anchorX = originX + dirX * (stampedModules * moduleLength);
             int anchorZ = originZ + dirZ * (stampedModules * moduleLength);
@@ -196,8 +178,8 @@ public class BridgeSession {
             nextStampAt += moduleLength;
         }
 
-        // --- Auto-end: player stepped onto solid ground that is NOT a bridge block ---
-        // Checked AFTER stamping so newly placed blocks are in placedKeys already
+        // Auto-end once the player stands on solid ground that is not part of
+        // the bridge. Checked after stamping so new blocks are in placedKeys.
         int feetY = player.getLocation().getBlockY() - 1;
         Block underFeet = world.getBlockAt(px, feetY, pz);
         if (underFeet.getType().isSolid()
@@ -212,10 +194,6 @@ public class BridgeSession {
     public boolean isActiveBridgeBlock(Location loc) {
         return placedKeys.contains(key(loc.getBlockX(), loc.getBlockY(), loc.getBlockZ()));
     }
-
-    // -------------------------------------------------------------------------
-    // Vegetation clearing
-    // -------------------------------------------------------------------------
 
     private void clearVegetation(World world, int anchorX, int anchorZ, int dx, int dz) {
         for (int sx = 0; sx < schemSizeX; sx++) {
@@ -241,10 +219,6 @@ public class BridgeSession {
             }
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Module pasting
-    // -------------------------------------------------------------------------
 
     private void pasteModule(World world, int anchorX, int anchorZ, int dx, int dz) {
         clearVegetation(world, anchorX, anchorZ, dx, dz);
@@ -300,10 +274,6 @@ public class BridgeSession {
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Helpers
-    // -------------------------------------------------------------------------
-
     private int[] rotate(int relX, int relZ, int dx, int dz) {
         if (dz ==  1) return new int[]{ relX,  relZ};
         if (dz == -1) return new int[]{-relX, -relZ};
@@ -322,6 +292,11 @@ public class BridgeSession {
     private String key(int x, int y, int z) { return x + "," + y + "," + z; }
 
     public List<RoadBlock> getPlaced() { return placed; }
-    public List<org.bukkit.Location> getCenterLineWaypoints() { return new java.util.ArrayList<>(); }
     public int size()                  { return placed.size(); }
+
+    /**
+     * Center-line points for the BlueMap marker. Not implemented yet: always
+     * empty, so bridges built mid-road do not appear on the map.
+     */
+    public List<Location> getCenterLineWaypoints() { return new ArrayList<>(); }
 }

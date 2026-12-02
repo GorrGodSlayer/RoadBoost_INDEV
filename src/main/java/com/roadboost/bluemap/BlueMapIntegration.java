@@ -13,7 +13,9 @@ import com.flowpowered.math.vector.Vector3d;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.logging.Level;
 
 /**
@@ -40,7 +42,6 @@ public class BlueMapIntegration {
         this.bridgeLineWidth     = (float) plugin.getConfig().getDouble("bluemap-bridge-line-width", 2.0);
         this.bridgeParallelOffset = plugin.getConfig().getDouble("bluemap-bridge-parallel-offset", 2.5);
 
-        // Parse hex colors from config
         this.roadColor   = parseColor(plugin.getConfig().getString("bluemap-road-color",   "#A0A0A0"));
         this.bridgeColor = parseColor(plugin.getConfig().getString("bluemap-bridge-color",  "#8B6914"));
     }
@@ -87,7 +88,6 @@ public class BlueMapIntegration {
                     for (List<Waypoint> seg : bridgeSegments) {
                         if (seg.size() < 2) continue;
 
-                        // Left line
                         String leftId = road.getId() + "_bridge_L_" + bi;
                         LineMarker left = LineMarker.builder()
                                 .label(road.getDisplayName() + " (Bridge)")
@@ -98,7 +98,6 @@ public class BlueMapIntegration {
                                 .build();
                         set.getMarkers().put(leftId, left);
 
-                        // Right line
                         String rightId = road.getId() + "_bridge_R_" + bi++;
                         LineMarker right = LineMarker.builder()
                                 .label(road.getDisplayName() + " (Bridge)")
@@ -113,7 +112,7 @@ public class BlueMapIntegration {
             } catch (Exception e) {
                 plugin.getLogger().log(Level.WARNING, "Failed to update BlueMap markers for road: " + road.getId(), e);
             }
-        }, () -> plugin.getLogger().info("[BlueMap] BlueMap not available — skipping marker update."));
+        }, () -> plugin.getLogger().info("[BlueMap] BlueMap not available, skipping marker update."));
     }
 
     /** Removes all markers for a road. */
@@ -127,19 +126,15 @@ public class BlueMapIntegration {
         });
     }
 
-    // -------------------------------------------------------------------------
-    // Helpers
-    // -------------------------------------------------------------------------
-
     /**
-     * Deduplicates a waypoint list — keeps only one point per unique XZ position.
-     * This prevents bridge module stamps from creating a grid of overlapping lines.
+     * Keeps only the first waypoint at each XZ position, so that bridge module
+     * stamps do not produce a grid of overlapping lines.
      */
     private List<Waypoint> deduplicateByXZ(List<Waypoint> all) {
         List<Waypoint> result = new ArrayList<>();
-        java.util.Set<String> seen = new java.util.LinkedHashSet<>();
+        Set<String> seen = new LinkedHashSet<>();
         for (Waypoint wp : all) {
-            String k = (int)wp.x + "," + (int)wp.z;
+            String k = (int) wp.x + "," + (int) wp.z;
             if (seen.add(k)) result.add(wp);
         }
         return result;
@@ -198,7 +193,7 @@ public class BlueMapIntegration {
             double len = Math.sqrt(dx * dx + dz * dz);
             if (len == 0) { dx = 1; dz = 0; } else { dx /= len; dz /= len; }
 
-            // Perpendicular: rotate 90°
+            // Perpendicular to the direction of travel.
             double perpX = -dz * offset;
             double perpZ =  dx * offset;
 

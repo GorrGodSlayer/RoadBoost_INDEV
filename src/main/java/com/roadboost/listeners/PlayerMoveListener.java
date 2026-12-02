@@ -32,21 +32,19 @@ public class PlayerMoveListener implements Listener {
         RecordingSession roadSession   = plugin.getSessionManager().getSession(uuid);
         BridgeSession    bridgeSession = plugin.getBridgeSessionManager().get(uuid);
 
-        // If a bridge is active (either standalone or mid-road), handle it first
+        // An active bridge (standalone or mid-road) takes over movement handling.
         if (bridgeSession != null) {
             boolean autoEnd = bridgeSession.onPlayerMove(player, from, to);
             if (autoEnd) {
                 plugin.getBridgeSessionManager().remove(uuid);
                 plugin.getBridgeCommand().commitSession(player, bridgeSession);
                 player.sendMessage(Component.text(
-                        "Bridge auto-completed — you reached solid ground!",
+                        "Bridge auto-completed: you reached solid ground.",
                         NamedTextColor.GREEN));
             }
-            // Don't record road steps while bridge is active
             return;
         }
 
-        // Road recording (only when no bridge is active)
         if (roadSession != null && !roadSession.isBridgeActive()) {
             roadSession.record(player, to, from);
         }
