@@ -1,6 +1,7 @@
 package com.roadboost.bridge;
 
 import com.roadboost.models.RoadBlock;
+import com.roadboost.util.Vegetation;
 import com.sk89q.worldedit.extent.clipboard.Clipboard;
 import com.sk89q.worldedit.math.BlockVector3;
 import com.sk89q.worldedit.world.block.BlockState;
@@ -12,7 +13,6 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -35,35 +35,6 @@ import java.util.logging.Logger;
  *   nextStampAt advances by moduleLength each time a module is stamped.
  */
 public class BridgeSession {
-
-    // -------------------------------------------------------------------------
-    // Vegetation materials — cleared before each module is pasted
-    // -------------------------------------------------------------------------
-    private static final Set<Material> VEGETATION = EnumSet.noneOf(Material.class);
-    static {
-        for (Material m : Material.values()) {
-            if (!m.isBlock()) continue;
-            String n = m.name();
-            if (n.endsWith("_LOG") || n.endsWith("_WOOD") || n.endsWith("_LEAVES")
-                    || n.endsWith("_SAPLING") || n.endsWith("_BUSH")
-                    || n.contains("MUSHROOM") || n.contains("FUNGUS")
-                    || n.contains("BAMBOO") || n.contains("CACTUS")
-                    || n.contains("CORAL") || n.contains("KELP") || n.contains("SEAGRASS")) {
-                VEGETATION.add(m);
-            }
-        }
-        for (String name : new String[]{
-                "SHORT_GRASS","GRASS","TALL_GRASS","FERN","LARGE_FERN","DEAD_BUSH",
-                "VINE","GLOW_LICHEN","HANGING_ROOTS","MOSS_BLOCK","MOSS_CARPET",
-                "AZALEA","FLOWERING_AZALEA","DANDELION","POPPY","ALLIUM",
-                "AZURE_BLUET","RED_TULIP","ORANGE_TULIP","WHITE_TULIP","PINK_TULIP",
-                "OXEYE_DAISY","CORNFLOWER","LILY_OF_THE_VALLEY","WITHER_ROSE",
-                "SUNFLOWER","LILAC","ROSE_BUSH","PEONY","SPORE_BLOSSOM","WARPED_ROOTS",
-                "NETHER_SPROUTS","CRIMSON_ROOTS","SUGAR_CANE","SWEET_BERRY_BUSH"
-        }) {
-            try { VEGETATION.add(Material.valueOf(name)); } catch (Exception ignored) {}
-        }
-    }
 
     // -------------------------------------------------------------------------
     // Fields
@@ -279,7 +250,7 @@ public class BridgeSession {
                     int worldY = (lockedY - 1) + dy;
                     if (worldY > world.getMaxHeight()) break;
                     Block block = world.getBlockAt(worldX, worldY, worldZ);
-                    if (VEGETATION.contains(block.getType())) {
+                    if (Vegetation.contains(block.getType())) {
                         String k = key(worldX, worldY, worldZ);
                         if (!placedKeys.contains(k)) {
                             placed.add(new RoadBlock(block.getLocation(), block.getBlockData().clone()));

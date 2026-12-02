@@ -3,6 +3,7 @@ package com.roadboost.managers;
 import com.roadboost.models.RoadBlock;
 import com.roadboost.models.RoadDefinition;
 import com.roadboost.models.RoadDefinition.SegmentType;
+import com.roadboost.util.Vegetation;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -20,36 +21,6 @@ import java.util.*;
  * Bridge sessions can be attached mid-road — their waypoints are tagged BRIDGE.
  */
 public class RecordingSession {
-
-    // -------------------------------------------------------------------------
-    // Vegetation
-    // -------------------------------------------------------------------------
-    private static final Set<Material> VEGETATION = EnumSet.noneOf(Material.class);
-    static {
-        for (Material m : Material.values()) {
-            if (!m.isBlock()) continue;
-            String n = m.name();
-            if (n.endsWith("_LOG") || n.endsWith("_WOOD") || n.endsWith("_LEAVES")
-                    || n.endsWith("_SAPLING") || n.endsWith("_BUSH")
-                    || n.contains("MUSHROOM") || n.contains("FUNGUS")
-                    || n.contains("BAMBOO") || n.contains("CACTUS")
-                    || n.contains("CORAL") || n.contains("KELP") || n.contains("SEAGRASS")) {
-                VEGETATION.add(m);
-            }
-        }
-        for (String name : new String[]{
-                "SHORT_GRASS","GRASS","TALL_GRASS","FERN","LARGE_FERN","DEAD_BUSH",
-                "VINE","GLOW_LICHEN","HANGING_ROOTS","MOSS_BLOCK","MOSS_CARPET",
-                "AZALEA","FLOWERING_AZALEA","DANDELION","POPPY","ALLIUM",
-                "AZURE_BLUET","RED_TULIP","ORANGE_TULIP","WHITE_TULIP","PINK_TULIP",
-                "OXEYE_DAISY","CORNFLOWER","LILY_OF_THE_VALLEY","WITHER_ROSE",
-                "SUNFLOWER","LILAC","ROSE_BUSH","PEONY","SPORE_BLOSSOM",
-                "WARPED_ROOTS","NETHER_SPROUTS","CRIMSON_ROOTS",
-                "SUGAR_CANE","SWEET_BERRY_BUSH"
-        }) {
-            try { VEGETATION.add(Material.valueOf(name)); } catch (Exception ignored) {}
-        }
-    }
 
     // -------------------------------------------------------------------------
     // Fields
@@ -182,7 +153,7 @@ public class RecordingSession {
         for (int dy = 1; dy <= corridorHeight; dy++) {
             Block above = world.getBlockAt(bx, by + dy, bz);
             if (above.getType().isAir()) continue;
-            if (!above.getType().isSolid() && !VEGETATION.contains(above.getType())) continue;
+            if (!above.getType().isSolid() && !Vegetation.contains(above.getType())) continue;
             String key = bx + "," + (by + dy) + "," + bz;
             if (!seenKeys.contains(key)) {
                 recorded.add(new RoadBlock(above.getLocation(), above.getBlockData().clone()));
@@ -200,7 +171,7 @@ public class RecordingSession {
                 int wz = pz + rz;
                 for (int dy = -1; dy <= 24; dy++) {
                     Block block = world.getBlockAt(wx, py + dy, wz);
-                    if (!VEGETATION.contains(block.getType())) continue;
+                    if (!Vegetation.contains(block.getType())) continue;
                     String key = wx + "," + (py + dy) + "," + wz;
                     if (!seenKeys.contains(key)) {
                         recorded.add(new RoadBlock(block.getLocation(), block.getBlockData().clone()));
